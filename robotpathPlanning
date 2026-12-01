@@ -1,0 +1,105 @@
+import numpy as np
+
+SIZE = 10
+
+start = (0, 0)
+goal = (9, 9)
+
+obstacles = [
+    (2, 2), (2, 3), (3, 3),
+    (5, 5), (6, 5), (7, 5)
+]
+
+MOVES = ['U', 'D', 'L', 'R']
+def simulate(chromosome):
+    x, y = start
+    collisions = 0
+    steps = 0
+
+    directions = {
+        'U': (0, 1),
+        'D': (0, -1),
+        'L': (-1, 0),
+        'R': (1, 0)
+    }
+
+    for move in chromosome:
+        dx, dy = directions[move]
+        nx, ny = x + dx, y + dy
+
+        steps += 1
+
+        if not (0 <= nx < SIZE and 0 <= ny < SIZE):
+            collisions += 1
+            continue
+
+        if (nx, ny) in obstacles:
+            collisions += 1
+            continue
+
+        x, y = nx, ny
+
+        if (x, y) == goal:
+            break
+
+    distance = abs(goal[0] - x) + abs(goal[1] - y)
+
+    return distance, collisions, steps
+def fitness(chromosome):
+    distance, collisions, steps = simulate(chromosome)
+
+    score = distance + 10 * collisions + 0.1 * steps
+
+    return score
+POP_SIZE = 20
+CHROMOSOME_LENGTH = 30
+
+population = [
+    np.random.choice(MOVES, CHROMOSOME_LENGTH)
+    for _ in range(POP_SIZE)
+]
+def select_parent(population):
+    candidates = np.random.choice(len(population), 3, replace=False)
+    best = min(candidates, key=lambda i: fitness(population[i]))
+    return population[best].copy()
+def crossover(p1, p2):
+    point = np.random.randint(1, CHROMOSOME_LENGTH)
+    child = np.concatenate((p1[:point], p2[point:]))
+    return child
+def mutate(child, rate=0.05):
+    for i in range(len(child)):
+        if np.random.rand() < rate:
+            child[i] = np.random.choice(MOVES)
+    return child
+GENERATIONS = 50
+
+for gen in range(GENERATIONS):
+
+    new_population = []
+
+    for _ in range(POP_SIZE):
+        p1 = select_parent(population)
+        p2 = select_parent(population)
+
+        child = crossover(p1, p2)
+        child = mutate(child)
+
+        new_population.append(child)
+
+    population = new_population
+
+    best = min(population, key=fitness)
+
+    print(
+        "Generation:", gen + 1,
+        "Fitness:", fitness(best)
+    )
+best = min(population, key=fitness)
+
+distance, collisions, steps = simulate(best)
+
+print("Best chromosome:", ''.join(best))
+print("Fitness:", fitness(best))
+print("Distance from goal:", distance)
+print("Collisions:", collisions)
+print("Steps:", steps)
