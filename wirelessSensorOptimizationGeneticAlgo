@@ -1,0 +1,101 @@
+import numpy as np
+N = 10                  
+AREA = 100
+RADIUS = 25
+
+sensors = np.random.rand(N, 2) * AREA
+ROWS, COLS = 3, 3
+
+population = np.random.randint(
+    0, 2, (ROWS, COLS, N)
+)
+points = np.array([
+    [x, y]
+    for x in np.linspace(0, AREA, 10)
+    for y in np.linspace(0, AREA, 10)
+])
+def fitness(solution):
+
+    active = sensors[solution == 1]
+
+    if len(active) == 0:
+        return 0
+
+    distances = np.linalg.norm(
+        points[:, None] - active[None, :], axis=2
+    )
+
+    covered = np.any(distances <= RADIUS, axis=1)
+
+    coverage = np.mean(covered)
+
+    energy = np.sum(solution) / N
+
+    return coverage - 0.15 * energy
+def get_neighbors(i, j):
+
+    neighbors = []
+
+    for di in [-1, 0, 1]:
+        for dj in [-1, 0, 1]:
+
+            ni, nj = i + di, j + dj
+
+            if 0 <= ni < ROWS and 0 <= nj < COLS:
+                if (ni, nj) != (i, j):
+                    neighbors.append((ni, nj))
+
+    return neighbors
+def crossover(p1, p2):
+
+    point = np.random.randint(1, N)
+
+    child = p1.copy()
+    child[point:] = p2[point:]
+
+    return child
+def mutate(child, rate=0.05):
+
+    for i in range(N):
+
+        if np.random.rand() < rate:
+            child[i] = 1 - child[i]
+
+    return child
+GENERATIONS = 50
+
+for gen in range(GENERATIONS):
+
+    old_population = population.copy()
+    new_population = old_population.copy()
+
+    for i in range(ROWS):
+        for j in range(COLS):
+
+            neighbors = get_neighbors(i, j)
+
+            # Select the best neighbour
+            best_neighbor = max(
+                neighbors,
+                key=lambda pos: fitness(old_population[pos])
+            )
+
+            p1 = old_population[i, j]
+            p2 = old_population[best_neighbor]
+
+            # Generate offspring
+            child = crossover(p1, p2)
+            child = mutate(child)
+
+            # Replace if better
+            if fitness(child) > fitness(p1):
+                new_population[i, j] = child
+
+    population = new_population
+
+    best = max(
+        population.reshape(-1, N),
+        key=fitness
+    )
+
+    print(gen + 1, fitness(best))
