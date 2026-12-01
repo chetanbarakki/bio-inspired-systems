@@ -1,0 +1,109 @@
+import numpy as np
+
+cities = np.array([
+    [0, 0],
+    [2, 6],
+    [5, 3],
+    [6, 7],
+    [8, 1]
+])
+
+N = len(cities)
+dist = np.zeros((N, N))
+
+for i in range(N):
+    for j in range(N):
+        dist[i][j] = np.linalg.norm(cities[i] - cities[j])
+pheromone = np.ones((N, N))
+eta = 1 / (dist + 1e-10)
+np.fill_diagonal(eta, 0)
+alpha = 1
+beta = 2
+def construct_route():
+
+    start = np.random.randint(N)
+
+    route = [start]
+    unvisited = list(range(N))
+    unvisited.remove(start)
+
+    while unvisited:
+
+        current = route[-1]
+
+        probabilities = []
+
+        for city in unvisited:
+            value = (pheromone[current][city] ** alpha) * \
+                    (eta[current][city] ** beta)
+            probabilities.append(value)
+
+        probabilities = np.array(probabilities)
+        probabilities = probabilities / probabilities.sum()
+
+        next_city = np.random.choice(unvisited, p=probabilities)
+
+        route.append(next_city)
+        unvisited.remove(next_city)
+
+    route.append(start)
+
+    return route
+def route_distance(route):
+
+    total = 0
+
+    for i in range(len(route) - 1):
+        total += dist[route[i]][route[i + 1]]
+
+    return total
+    
+NUM_ANTS = 10
+ITERATIONS = 50
+
+alpha = 1
+beta = 2
+rho = 0.5
+Q = 100
+best_route = None
+best_distance = float('inf')
+def update_pheromone(all_routes, all_distances):
+
+    global pheromone
+
+    pheromone *= (1 - rho)
+
+    for route, length in zip(all_routes, all_distances):
+
+        deposit = Q / length
+
+        for i in range(len(route) - 1):
+            a = route[i]
+            b = route[i + 1]
+
+            pheromone[a][b] += deposit
+            pheromone[b][a] += deposit
+for iteration in range(ITERATIONS):
+
+    all_routes = []
+    all_distances = []
+
+    # Every ant constructs a route
+    for ant in range(NUM_ANTS):
+
+        route = construct_route()
+        length = route_distance(route)
+
+        all_routes.append(route)
+        all_distances.append(length)
+
+        if length < best_distance:
+            best_distance = length
+            best_route = route.copy()
+
+    # Update pheromones
+    update_pheromone(all_routes, all_distances)
+
+    
+print("\nBest Route:", best_route)
+print("Best Distance:", round(best_distance, 2))
