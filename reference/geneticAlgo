@@ -1,0 +1,97 @@
+
+import random
+import matplotlib.pyplot as plt
+
+# 1. Problem definition
+def fitness(x):
+    return x ** 2
+
+# 2. Parameters
+POP_SIZE = 20
+CHROMOSOME_LENGTH = 5
+CROSSOVER_RATE = 0.8
+MUTATION_RATE = 0.01
+GENERATIONS = 50
+
+# 3. Initialize population
+def initialize_population():
+    return [
+        [random.randint(0, 1) for _ in range(CHROMOSOME_LENGTH)]
+        for _ in range(POP_SIZE)
+    ]
+
+# Convert binary chromosome to decimal
+def decode(chromosome):
+    return int("".join(map(str, chromosome)), 2)
+
+# 4. Roulette wheel selection
+def selection(population):
+    scores = [fitness(decode(c)) for c in population]
+    total = sum(scores)
+
+    if total == 0:
+        return random.choice(population)
+
+    probabilities = [s / total for s in scores]
+    return random.choices(
+        population, weights=probabilities, k=1
+    )[0]
+
+# 5. Single-point crossover
+def crossover(p1, p2):
+    if random.random() < CROSSOVER_RATE:
+        point = random.randint(1, CHROMOSOME_LENGTH - 1)
+        c1 = p1[:point] + p2[point:]
+        c2 = p2[:point] + p1[point:]
+        return c1, c2
+    return p1[:], p2[:]
+
+# 6. Bit-flip mutation
+def mutation(chromosome):
+    for i in range(CHROMOSOME_LENGTH):
+        if random.random() < MUTATION_RATE:
+            chromosome[i] = 1 - chromosome[i]
+    return chromosome
+
+# 7. Genetic Algorithm
+population = initialize_population()
+best_history = []
+
+for generation in range(GENERATIONS):
+
+    scores = [fitness(decode(c)) for c in population]
+
+    # Elitism: preserve best chromosome
+    elite = population[scores.index(max(scores))][:]
+
+    new_population = [elite]
+
+    while len(new_population) < POP_SIZE:
+        p1 = selection(population)
+        p2 = selection(population)
+
+        c1, c2 = crossover(p1, p2)
+
+        c1 = mutation(c1)
+        c2 = mutation(c2)
+
+        new_population.extend([c1, c2])
+
+    population = new_population[:POP_SIZE]
+
+    best = max(population, key=lambda c: fitness(decode(c)))
+    best_history.append(fitness(decode(best)))
+
+# 8. Output
+best = max(population, key=lambda c: fitness(decode(c)))
+
+print("Best chromosome:", best)
+print("Best solution:", decode(best))
+print("Maximum fitness:", fitness(decode(best)))
+
+plt.plot(best_history)
+plt.xlabel("Generation")
+plt.ylabel("Best Fitness")
+plt.title("Genetic Algorithm Convergence")
+plt.grid()
+plt.show()
