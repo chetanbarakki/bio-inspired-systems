@@ -1,0 +1,92 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# 1. Objective function (minimization)
+def objective(x):
+    return np.sum(x ** 2)
+
+# 2. Parameters
+N = 30
+DIM = 2
+ITERATIONS = 100
+
+W = 0.7
+C1 = 1.5
+C2 = 1.5
+
+LOWER = -10
+UPPER = 10
+
+# 3. Initialize particles
+position = np.random.uniform(
+    LOWER, UPPER, (N, DIM)
+)
+
+velocity = np.random.uniform(
+    -1, 1, (N, DIM)
+)
+
+# 4. Initialize personal best
+pbest = position.copy()
+pbest_fitness = np.array([
+    objective(x) for x in position
+])
+
+# 5. Initialize global best
+best_index = np.argmin(pbest_fitness)
+
+gbest = pbest[best_index].copy()
+gbest_fitness = pbest_fitness[best_index]
+
+history = []
+
+# 6. Main PSO loop
+for iteration in range(ITERATIONS):
+
+    for i in range(N):
+
+        r1 = np.random.rand(DIM)
+        r2 = np.random.rand(DIM)
+
+        # Velocity update
+        velocity[i] = (
+            W * velocity[i]
+            + C1 * r1 * (pbest[i] - position[i])
+            + C2 * r2 * (gbest - position[i])
+        )
+
+        # Position update
+        position[i] += velocity[i]
+
+        # Boundary handling
+        position[i] = np.clip(
+            position[i], LOWER, UPPER
+        )
+
+        # Evaluate fitness
+        score = objective(position[i])
+
+        # Update personal best
+        if score < pbest_fitness[i]:
+            pbest[i] = position[i].copy()
+            pbest_fitness[i] = score
+
+            # Update global best
+            if score < gbest_fitness:
+                gbest = position[i].copy()
+                gbest_fitness = score
+
+    history.append(gbest_fitness)
+
+# 7. Output
+print("Best Position:", gbest)
+print("Minimum Fitness:", gbest_fitness)
+
+# 8. Convergence graph
+plt.plot(history)
+plt.xlabel("Iterations")
+plt.ylabel("Best Fitness")
+plt.title("PSO Convergence")
+plt.grid()
+plt.show()
