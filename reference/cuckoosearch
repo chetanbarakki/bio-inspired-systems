@@ -1,0 +1,112 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from math import gamma, sin, pi
+
+# 1. Objective function
+def objective(x):
+    return np.sum(x ** 2)
+
+# 2. Parameters
+N = 25
+DIM = 2
+ITERATIONS = 100
+
+PA = 0.25
+LAMBDA = 1.5
+ALPHA = 0.2
+
+LOWER = -10
+UPPER = 10
+
+# 3. Calculate sigma for Mantegna's method
+sigma = (
+    gamma(1 + LAMBDA) * sin(pi * LAMBDA / 2)
+    /
+    (
+        gamma((1 + LAMBDA) / 2)
+        * LAMBDA
+        * 2 ** ((LAMBDA - 1) / 2)
+    )
+) ** (1 / LAMBDA)
+
+sigma_u = sigma ** (1 / LAMBDA)
+
+# 4. Generate Levy flight
+def levy_flight():
+    u = np.random.normal(0, sigma_u, DIM)
+    v = np.random.normal(0, 1, DIM)
+
+    return u / (np.abs(v) ** (1 / LAMBDA))
+
+# 5. Initialize nests
+nests = np.random.uniform(
+    LOWER, UPPER, (N, DIM)
+)
+
+fitness = np.array([
+    objective(x) for x in nests
+])
+
+history = []
+
+# 6. Main Cuckoo Search loop
+for iteration in range(ITERATIONS):
+
+    # Generate new solutions using Levy flight
+    for i in range(N):
+
+        new_solution = (
+            nests[i] + ALPHA * levy_flight()
+        )
+
+        new_solution = np.clip(
+            new_solution, LOWER, UPPER
+        )
+
+        new_fitness = objective(new_solution)
+
+        # Select a random nest
+        j = np.random.randint(N)
+
+        # Replace if new solution is better
+        if new_fitness < fitness[j]:
+            nests[j] = new_solution
+            fitness[j] = new_fitness
+
+    # 7. Abandon worst nests
+    count = max(1, int(PA * N))
+
+    worst_indices = np.argsort(fitness)[-count:]
+
+    nests[worst_indices] = np.random.uniform(
+        LOWER, UPPER, (count, DIM)
+    )
+
+    fitness[worst_indices] = np.array([
+        objective(x) for x in nests[worst_indices]
+    ])
+
+    # 8. Preserve best solution
+    best_index = np.argmin(fitness)
+
+    if iteration == 0:
+        best_solution = nests[best_index].copy()
+        best_fitness = fitness[best_index]
+
+    elif fitness[best_index] < best_fitness:
+        best_solution = nests[best_index].copy()
+        best_fitness = fitness[best_index]
+
+    history.append(best_fitness)
+
+# 9. Output
+print("Best Solution:", best_solution)
+print("Minimum Fitness:", best_fitness)
+
+# 10. Convergence graph
+plt.plot(history)
+plt.xlabel("Iterations")
+plt.ylabel("Best Fitness")
+plt.title("Cuckoo Search Convergence")
+plt.grid()
+plt.show()
