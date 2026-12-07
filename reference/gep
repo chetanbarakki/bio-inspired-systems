@@ -1,0 +1,78 @@
+
+import random
+
+# Parameters
+POP_SIZE = 20
+BITS = 5
+GENERATIONS = 50
+MUTATION_RATE = 0.01
+
+# Decode binary chromosome
+def decode(chromosome):
+    return int("".join(map(str, chromosome)), 2)
+
+# Fitness function
+def fitness(chromosome):
+    x = decode(chromosome)
+    return x**2
+
+# Create random chromosome
+def create_chromosome():
+    return [random.randint(0, 1) for _ in range(BITS)]
+
+# Roulette wheel selection
+def select(population):
+    scores = [fitness(c) for c in population]
+    return random.choices(
+        population, weights=scores, k=1
+    )[0][:]
+
+# Crossover
+def crossover(p1, p2):
+    point = random.randint(1, BITS - 1)
+
+    child1 = p1[:point] + p2[point:]
+    child2 = p2[:point] + p1[point:]
+
+    return child1, child2
+
+# Mutation
+def mutate(chromosome):
+    for i in range(BITS):
+        if random.random() < MUTATION_RATE:
+            chromosome[i] = 1 - chromosome[i]
+    return chromosome
+
+# Initialize population
+population = [
+    create_chromosome() for _ in range(POP_SIZE)
+]
+
+# Evolution
+for generation in range(GENERATIONS):
+
+    # Preserve best chromosome
+    best = max(population, key=fitness)[:]
+
+    new_population = [best]
+
+    while len(new_population) < POP_SIZE:
+
+        p1 = select(population)
+        p2 = select(population)
+
+        c1, c2 = crossover(p1, p2)
+
+        new_population.append(mutate(c1))
+
+        if len(new_population) < POP_SIZE:
+            new_population.append(mutate(c2))
+
+    population = new_population
+
+# Final result
+best = max(population, key=fitness)
+
+print("Best chromosome:", best)
+print("Best x:", decode(best))
+print("Maximum fitness:", fitness(best))
