@@ -1,0 +1,66 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Objective function
+def fitness(x):
+    return np.sum(x**2)
+
+# Parameters
+N = 20
+dim = 2
+iterations = 100
+lower, upper = -10, 10
+
+# Initialize wolves
+wolves = np.random.uniform(lower, upper, (N, dim))
+
+for t in range(iterations):
+
+    # Evaluate and rank wolves
+    scores = np.array([fitness(w) for w in wolves])
+    order = np.argsort(scores)
+
+    alpha = wolves[order[0]].copy()
+    beta  = wolves[order[1]].copy()
+    delta = wolves[order[2]].copy()
+
+    # Decrease a from 2 to 0
+    a = 2 - 2 * t / iterations
+
+    # Update each wolf
+    for i in range(N):
+
+        A1 = 2*a*np.random.rand(dim) - a
+        C1 = 2*np.random.rand(dim)
+        D1 = abs(C1*alpha - wolves[i])
+        X1 = alpha - A1*D1
+
+        A2 = 2*a*np.random.rand(dim) - a
+        C2 = 2*np.random.rand(dim)
+        D2 = abs(C2*beta - wolves[i])
+        X2 = beta - A2*D2
+
+        A3 = 2*a*np.random.rand(dim) - a
+        C3 = 2*np.random.rand(dim)
+        D3 = abs(C3*delta - wolves[i])
+        X3 = delta - A3*D3
+
+        wolves[i] = (X1 + X2 + X3) / 3
+
+    # Boundary handling
+    wolves = np.clip(wolves, lower, upper)
+
+# Final answer
+scores = np.array([fitness(w) for w in wolves])
+best = wolves[np.argmin(scores)]
+
+print("Best position:", best)
+print("Minimum fitness:", fitness(best))
+
+plt.scatter(wolves[:, 0], wolves[:, 1])
+plt.scatter(best[0], best[1], color="red", label="Best wolf")
+plt.xlabel("x")
+plt.ylabel("y")
+plt.legend()
+plt.show()
