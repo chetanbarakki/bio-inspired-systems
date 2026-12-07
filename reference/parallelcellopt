@@ -1,0 +1,82 @@
+
+import numpy as np
+from concurrent.futures import ProcessPoolExecutor
+
+# Objective function
+def fitness(x):
+    return np.sum(x**2)
+
+# Evolve one cell
+def evolve_cell(args):
+    population, neighbor_best, lower, upper = args
+
+    new_population = population.copy()
+
+    for i in range(len(population)):
+        # Mutation around neighborhood best
+        candidate = neighbor_best + np.random.normal(
+            0, 0.5, size=len(neighbor_best)
+        )
+
+        candidate = np.clip(candidate, lower, upper)
+
+        # Replacement
+        if fitness(candidate) < fitness(population[i]):
+            new_population[i] = candidate
+
+    return new_population
+
+
+if __name__ == "__main__":
+
+    # Parameters
+    K = 4
+    cell_size = 10
+    dim = 2
+    iterations = 50
+    lower, upper = -10, 10
+
+    # Initialize cells
+    cells = [
+        np.random.uniform(lower, upper, (cell_size, dim))
+        for _ in range(K)
+    ]
+
+    with ProcessPoolExecutor(max_workers=K) as executor:
+
+        for _ in range(iterations):
+
+            # Find best solution in each cell
+            best = [
+                min(cell, key=fitness).copy()
+                for cell in cells
+            ]
+
+            # Find best solution in each cell's ring neighborhood
+            tasks = []
+
+            for i in range(K):
+                left = (i - 1) % K
+                right = (i + 1) % K
+
+                neighbor_best = min(
+                    [best[i], best[left], best[right]],
+                    key=fitness
+                )
+
+                tasks.append((
+                    cells[i],
+                    neighbor_best,
+                    lower,
+                    upper
+                ))
+
+            # Execute cell updates in parallel
+            cells = list(executor.map(evolve_cell, tasks))
+
+    # Find global best
+    all_solutions = np.vstack(cells)
+    answer = min(all_solutions, key=fitness)
+
+    print("Best solution:", answer)
+    print("Minimum fitness:", fitness(answer))
